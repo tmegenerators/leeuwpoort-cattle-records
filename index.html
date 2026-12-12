@@ -1,0 +1,529 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#244d32">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Leeuwpoort Plaas - Cattle Records</title>
+<link rel="manifest" href="manifest.json">
+<style>
+:root{font-family:Arial,sans-serif;color:#243126;background:#f3f5f1}
+*{box-sizing:border-box}
+body{margin:0;padding:0 0 35px}
+header{background:#244d32;color:white;padding:20px 15px;text-align:center}
+header h1{margin:0;font-size:23px}
+header p{margin:6px 0 0;color:#dce9dd}
+nav{display:flex;flex-wrap:wrap;gap:6px;padding:10px;background:#fff;position:sticky;top:0;z-index:5;box-shadow:0 2px 5px #0001}
+button{border:0;border-radius:7px;background:#285b3a;color:white;padding:11px 14px;font-size:14px;cursor:pointer}
+button.secondary{background:#64756a}
+button.danger{background:#a63d35}
+button.small{padding:8px 10px;font-size:13px}
+nav button{flex:1 1 auto;background:#e5ebe5;color:#244d32}
+nav button.active{background:#285b3a;color:white}
+main{max-width:950px;margin:auto;padding:14px}
+section.page{display:none}
+section.page.active{display:block}
+h2{color:#244d32;margin-top:8px}
+h3{color:#31583d}
+.card,.animal{background:white;border-radius:10px;padding:15px;margin:10px 0;box-shadow:0 2px 6px #0000000d}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.stat{background:white;border-radius:10px;padding:15px;text-align:center}
+.stat strong{display:block;font-size:27px;color:#285b3a}
+.stat span{font-size:13px;color:#58665b}
+label{display:block;font-weight:bold;margin:12px 0 5px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #cbd4cb;border-radius:7px;font-size:16px;background:white}
+textarea{min-height:80px}
+form button{margin-top:14px}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.filters button{background:#e5ebe5;color:#244d32}
+.filters button.active{background:#285b3a;color:white}
+.meta{color:#5d6b60;font-size:14px;margin-top:6px;overflow-wrap:anywhere}
+.actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.good{color:#24713a}.bad{color:#a63d35}
+hr{border:0;border-top:1px solid #e2e7e1;margin:15px 0}
+.hidden{display:none!important}
+.history-event{border-left:3px solid #72947a;padding:8px 12px;margin:10px 0;background:#f6f8f5;border-radius:0 7px 7px 0}
+.history-event strong{color:#285b3a}
+.smallnote{font-size:13px;color:#657267}
+footer{text-align:center;color:#788278;font-size:12px;padding:20px}
+@media(min-width:650px){.stats{grid-template-columns:repeat(4,1fr)}main{padding:22px}}
+</style>
+</head>
+<body>
+<header>
+<h1>Leeuwpoort Plaas</h1>
+<p>Cattle Records</p>
+</header>
+
+<nav id="nav">
+<button class="active" data-tab="dashboard">Dashboard</button>
+<button data-tab="animals">Animals</button>
+<button data-tab="calves">Register calf</button>
+<button data-tab="counter">Cattle counter</button>
+<button data-tab="breeding">Breeding</button>
+<button data-tab="backup">Backup</button>
+</nav>
+
+<main>
+<section class="page active" id="dashboard">
+<h2>Farm dashboard</h2>
+<div class="stats">
+<div class="stat"><strong id="totalCount">0</strong><span>Animals on farm</span></div>
+<div class="stat"><strong id="cowCount">0</strong><span>Adult cows</span></div>
+<div class="stat"><strong id="calfCount">0</strong><span>Calves</span></div>
+<div class="stat"><strong id="bullCount">0</strong><span>Bulls</span></div>
+</div>
+<div class="card">
+<h3>Quick access</h3>
+<div class="actions">
+<button onclick="showStage('All')">All animals</button>
+<button onclick="showStage('Adult cow')">Cows</button>
+<button onclick="showStage('Calf')">Calves</button>
+<button onclick="showStage('Heifer')">Heifers</button>
+<button onclick="showStage('Bull')">Bulls</button>
+</div>
+</div>
+<div class="card">
+<h3>Important</h3>
+<p class="meta">Remember to back up your cattle records regularly. To share records with another device, download a backup and restore it on the other device.</p>
+</div>
+</section>
+
+<section class="page" id="animals">
+<h2>Animal register</h2>
+<input id="animalSearch" placeholder="Search animal number">
+<div class="filters" id="animalFilters">
+<button class="active" data-filter="All">All</button>
+<button data-filter="Adult cow">Cows</button>
+<button data-filter="Calf">Calves</button>
+<button data-filter="Heifer">Heifers</button>
+<button data-filter="Bull">Bulls</button>
+<button data-filter="On farm">On farm</button>
+<button data-filter="Sold">Sold</button>
+<button data-filter="Stolen">Stolen</button>
+<button data-filter="Dead">Dead</button>
+</div>
+<div id="animalList"></div>
+<div class="card">
+<h3>Add or edit animal</h3>
+<form id="animalForm">
+<input type="hidden" id="animalId">
+<label>Animal number</label>
+<input id="animalNumber" required placeholder="Example: K023">
+<label>Sex</label>
+<select id="animalSex" required>
+<option value="Female">Female</option>
+<option value="Male">Male</option>
+</select>
+<label>Growth stage</label>
+<select id="animalStage" required></select>
+<label>Status</label>
+<select id="animalStatus" required>
+<option>On farm</option>
+<option>Sold</option>
+<option>Stolen</option>
+<option>Dead</option>
+</select>
+<label>Date of birth</label>
+<input type="date" id="animalDob">
+<label>Mother's number (optional)</label>
+<input id="animalMother" placeholder="Enter mother's number">
+<div class="actions">
+<button type="submit" id="saveAnimal">Save animal</button>
+<button type="button" class="secondary hidden" id="cancelEdit" onclick="resetAnimalForm()">Cancel edit</button>
+</div>
+</form>
+</div>
+<div class="card">
+<h3>Find mothers and offspring</h3>
+<input id="motherSearch" placeholder="Search cow number">
+<div id="motherList"></div>
+</div>
+</section>
+
+<section class="page" id="calves">
+<h2>Register a calf</h2>
+<div class="card">
+<form id="calfForm">
+<label>Mother's animal number</label>
+<input id="motherNumber" required placeholder="Type mother's number">
+<p class="smallnote">Mother must be registered as a female adult cow currently on the farm.</p>
+<label>Calf number</label>
+<input id="newCalfNumber" required placeholder="Enter calf number">
+<label>Sex</label>
+<select id="newCalfSex">
+<option value="Female">Female</option>
+<option value="Male">Male</option>
+</select>
+<label>Date of birth</label>
+<input type="date" id="newCalfDob" required>
+<button type="submit">Register calf</button>
+</form>
+</div>
+</section>
+
+<section class="page" id="counter">
+<h2>Cattle counter</h2>
+<div class="card">
+<p>Start a count and enter each animal number as you find it.</p>
+<button id="startCount">Start new count</button>
+<div id="countArea" class="hidden">
+<label>Animal number found</label>
+<input id="seenNumber" placeholder="Enter or scan number">
+<div class="actions">
+<button id="markSeen">Add number</button>
+<button id="finishCount" class="secondary">Finish count</button>
+</div>
+<p id="countProgress" class="meta"></p>
+</div>
+<div id="countReport"></div>
+</div>
+</section>
+
+<section class="page" id="breeding">
+<h2>Breeding performance</h2>
+<div class="card">
+<p class="meta">This report uses recorded offspring linked to each adult cow. Missing calf records can make a cow appear to have fewer calves.</p>
+<div id="breedingReport"></div>
+</div>
+</section>
+
+<section class="page" id="backup">
+<h2>Backup and restore</h2>
+<div class="card">
+<h3>Download backup</h3>
+<p>Save a copy of all animal records to your device.</p>
+<button id="downloadBackup">Download backup</button>
+<hr>
+<h3>Restore backup</h3>
+<p class="bad">Restoring a backup replaces all current records on this device.</p>
+<p>Download a backup of your current records before restoring another one.</p>
+<label>Select backup file</label>
+<input type="file" id="restoreFile" accept=".json,application/json">
+</div>
+</section>
+
+<section class="page" id="historyPage">
+<div class="actions">
+<button class="secondary" onclick="closeHistory()">← Back to animals</button>
+</div>
+<h2 id="historyTitle">Animal history</h2>
+<div id="historyContent"></div>
+</section>
+</main>
+
+<footer>Leeuwpoort Plaas · Cattle Records</footer>
+
+<script>
+const KEY="leeuwpoort-plaascattle-v1";
+let animals=[];
+let activeFilter="All";
+let found=[];
+let counting=false;
+
+function $(id){return document.getElementById(id)}
+function esc(value){
+return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function load(){
+try{
+let saved=JSON.parse(localStorage.getItem(KEY)||"[]");
+animals=Array.isArray(saved)?saved:(saved.animals||[]);
+animals.forEach(a=>{
+a.notes=Array.isArray(a.notes)?a.notes:[];
+a.history=Array.isArray(a.history)?a.history:[];
+});
+}catch(e){animals=[];}
+}
+function persist(){
+localStorage.setItem(KEY,JSON.stringify(animals));
+render();
+}
+function go(tab){
+document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
+document.querySelectorAll("section.page").forEach(s=>s.classList.toggle("active",s.id===tab));
+if(tab==="animals"){renderAnimals();renderMothers();}
+if(tab==="breeding")renderBreeding();
+window.scrollTo(0,0);
+}
+$("nav").addEventListener("click",e=>{
+let b=e.target.closest("button[data-tab]");
+if(b)go(b.dataset.tab);
+});
+
+function stageOptions(){
+let sex=$("animalSex").value;
+let choices=sex==="Female"?["Calf","Heifer","Adult cow"]:["Calf","Bull"];
+let current=$("animalStage").value;
+$("animalStage").innerHTML=choices.map(x=>`<option>${x}</option>`).join("");
+if(choices.includes(current))$("animalStage").value=current;
+}
+$("animalSex").addEventListener("change",stageOptions);
+stageOptions();
+
+function addEvent(a,type,details,date){
+a.history=a.history||[];
+a.history.push({type,details,date:date||new Date().toISOString().slice(0,10)});
+}
+function resetAnimalForm(){
+$("animalForm").reset();
+$("animalId").value="";
+$("cancelEdit").classList.add("hidden");
+$("saveAnimal").textContent="Save animal";
+stageOptions();
+}
+function editAnimal(id){
+let a=animals.find(x=>x.id===id);if(!a)return;
+$("animalId").value=a.id;
+$("animalNumber").value=a.number;
+$("animalSex").value=a.sex;
+stageOptions();
+$("animalStage").value=a.stage;
+$("animalStatus").value=a.status;
+$("animalDob").value=a.dob||"";
+let mother=animals.find(x=>x.id===a.motherId);
+$("animalMother").value=mother?.number||"";
+$("cancelEdit").classList.remove("hidden");
+$("saveAnimal").textContent="Update animal";
+go("animals");
+$("animalNumber").scrollIntoView({behavior:"smooth",block:"center"});
+}
+function deleteAnimal(id){
+let a=animals.find(x=>x.id===id);if(!a)return;
+if(!confirm("Delete animal "+a.number+"? This cannot be undone."))return;
+animals=animals.filter(x=>x.id!==id);
+persist();
+}
+$("animalForm").onsubmit=e=>{
+e.preventDefault();
+let id=$("animalId").value;
+let number=$("animalNumber").value.trim();
+if(!number)return;
+if(animals.some(a=>a.number.toLowerCase()===number.toLowerCase()&&a.id!==id)){
+alert("That animal number is already registered.");return;
+}
+let motherNumber=$("animalMother").value.trim();
+let mother=motherNumber?animals.find(a=>a.number.toLowerCase()===motherNumber.toLowerCase()):null;
+if(motherNumber&&!mother){if(!confirm("Mother number is not registered. Save without linking a mother?"))return;}
+let old=id?animals.find(a=>a.id===id):null;
+let record={
+id:id||(crypto.randomUUID?crypto.randomUUID():String(Date.now())),
+number,sex:$("animalSex").value,stage:$("animalStage").value,
+status:$("animalStatus").value,dob:$("animalDob").value,
+motherId:mother?mother.id:(old?.motherId||""),
+notes:old?.notes||[],history:old?.history||[]
+};
+if(old){
+if(old.stage!==record.stage)addEvent(record,"Growth stage",old.stage+" → "+record.stage);
+if(old.status!==record.status)addEvent(record,"Status",old.status+" → "+record.status);
+if(old.number!==record.number)addEvent(record,"Animal number","Changed from "+old.number+" to "+record.number);
+let i=animals.findIndex(a=>a.id===id);animals[i]=record;
+}else{
+addEvent(record,"Registered","Animal added to the register");
+animals.push(record);
+}
+resetAnimalForm();
+persist();
+};
+
+function renderAnimals(){
+let term=$("animalSearch").value.toLowerCase();
+let list=animals.filter(a=>
+(activeFilter==="All"||
+(["On farm","Sold","Stolen","Dead"].includes(activeFilter)?a.status===activeFilter:a.stage===activeFilter))&&
+String(a.number).toLowerCase().includes(term)
+).sort((a,b)=>String(a.number).localeCompare(String(b.number)));
+$("animalList").innerHTML=list.length?list.map(a=>{
+let mother=animals.find(x=>x.id===a.motherId);
+let offspring=animals.filter(x=>x.motherId===a.id);
+let notes=a.notes||[];
+return `<div class="animal">
+<strong>${esc(a.number)}</strong>
+<div class="meta">${esc(a.sex)} · ${esc(a.stage)} · ${esc(a.status)}</div>
+${a.dob?`<div class="meta">Born: ${esc(a.dob)}</div>`:""}
+${mother?`<div class="meta">Mother: ${esc(mother.number)}</div>`:""}
+${offspring.length?`<div class="meta"><b>Offspring:</b> ${offspring.map(x=>esc(x.number)+" ("+esc(x.sex)+")").join(", ")}</div>`:""}
+${notes.length?`<div class="meta"><b>Notes:</b> ${notes.length} recorded</div>`:""}
+<div class="actions">
+<button class="small" onclick="editAnimal('${a.id}')">Edit</button>
+<button class="small secondary" onclick="addNote('${a.id}')">Add note</button>
+<button class="small" onclick="showHistory('${a.id}')">View history</button>
+<button class="small danger" onclick="deleteAnimal('${a.id}')">Delete</button>
+</div></div>`;
+}).join(""):"<p>No animals found.</p>";
+}
+$("animalSearch").oninput=renderAnimals;
+$("animalFilters").onclick=e=>{
+let b=e.target.closest("button[data-filter]");if(!b)return;
+activeFilter=b.dataset.filter;
+document.querySelectorAll("#animalFilters button").forEach(x=>x.classList.toggle("active",x===b));
+renderAnimals();
+};
+function showStage(stage){
+activeFilter=stage;
+go("animals");
+document.querySelectorAll("#animalFilters button").forEach(b=>b.classList.toggle("active",b.dataset.filter===stage));
+renderAnimals();
+}
+
+function addNote(id){
+let a=animals.find(x=>x.id===id);if(!a)return;
+let type=prompt("Note type: Health, Treatment, Breeding, Calving or General","General");if(!type)return;
+let note=prompt("Enter note details");if(!note)return;
+let date=prompt("Date (YYYY-MM-DD)",new Date().toISOString().slice(0,10));if(!date)return;
+a.notes=a.notes||[];
+a.notes.push({type,details:note,date});
+addEvent(a,type,note,date);
+persist();
+}
+
+function showHistory(id){
+let a=animals.find(x=>x.id===id);if(!a)return;
+go("historyPage");
+$("historyTitle").textContent="History: "+a.number;
+let mother=animals.find(x=>x.id===a.motherId);
+let offspring=animals.filter(x=>x.motherId===a.id);
+let events=[...(a.history||[])];
+(a.notes||[]).forEach(n=>{
+if(!events.some(h=>h.type===n.type&&h.details===n.details&&h.date===n.date))
+events.push({type:n.type,details:n.details,date:n.date});
+});
+events.sort((x,y)=>String(y.date||"").localeCompare(String(x.date||"")));
+$("historyContent").innerHTML=`
+<div class="animal">
+<h3>Animal details</h3>
+<p><b>Number:</b> ${esc(a.number)}</p>
+<p><b>Sex:</b> ${esc(a.sex)}</p>
+<p><b>Growth stage:</b> ${esc(a.stage)}</p>
+<p><b>Status:</b> ${esc(a.status)}</p>
+<p><b>Date of birth:</b> ${esc(a.dob||"Not recorded")}</p>
+<p><b>Mother:</b> ${mother?esc(mother.number):"Not recorded"}</p>
+</div>
+<div class="animal">
+<h3>Offspring</h3>
+<p><b>Total recorded calves:</b> ${offspring.length}</p>
+${offspring.length?offspring.map(k=>`<div class="history-event"><strong>${esc(k.number)}</strong><div class="meta">${esc(k.sex)} · ${esc(k.stage)} · Born: ${esc(k.dob||"Date not recorded")} · ${esc(k.status)}</div><button class="small secondary" onclick="showHistory('${k.id}')">View calf history</button></div>`).join(""):"<p class='meta'>No offspring recorded.</p>"}
+</div>
+<div class="animal">
+<h3>Notes and events</h3>
+${events.length?events.map(h=>`<div class="history-event"><strong>${esc(h.date||"Date not recorded")} · ${esc(h.type||"Event")}</strong><div>${esc(h.details||"")}</div></div>`).join(""):"<p class='meta'>No history recorded yet.</p>"}
+<button onclick="addNote('${a.id}')">Add a note</button>
+</div>`;
+}
+function closeHistory(){go("animals");}
+
+$("calfForm").onsubmit=e=>{
+e.preventDefault();
+let motherNumber=$("motherNumber").value.trim();
+let calfNumber=$("newCalfNumber").value.trim();
+let mother=animals.find(a=>a.number.toLowerCase()===motherNumber.toLowerCase()&&a.sex==="Female"&&a.stage==="Adult cow"&&a.status==="On farm");
+if(!mother){alert("Mother not found. Check that her number is correct and she is registered as a female adult cow on the farm.");return;}
+if(animals.some(a=>a.number.toLowerCase()===calfNumber.toLowerCase())){alert("That calf number is already registered.");return;}
+let calf={
+id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),
+number:calfNumber,sex:$("newCalfSex").value,stage:"Calf",status:"On farm",
+dob:$("newCalfDob").value,motherId:mother.id,notes:[],history:[]
+};
+addEvent(calf,"Birth","Calf registered. Mother: "+mother.number,calf.dob);
+addEvent(mother,"Calving","Calf "+calfNumber+" registered",calf.dob);
+animals.push(calf);
+$("calfForm").reset();
+persist();
+renderMothers();
+alert("Calf registered and linked to mother "+mother.number+".");
+};
+function renderMothers(){
+let term=($("motherSearch").value||"").toLowerCase();
+let mothers=animals.filter(a=>a.sex==="Female"&&a.stage==="Adult cow"&&a.number.toLowerCase().includes(term));
+$("motherList").innerHTML=mothers.length?mothers.map(m=>{
+let kids=animals.filter(a=>a.motherId===m.id);
+return `<div class="animal"><strong>${esc(m.number)}</strong><div class="meta">${kids.length} recorded offspring</div>${kids.map(k=>`<div class="meta">${esc(k.number)} · ${esc(k.sex)} · ${esc(k.stage)} · ${esc(k.dob||"No birth date")}</div>`).join("")||'<div class="meta">No calves recorded yet.</div>'}<button class="small secondary" onclick="showHistory('${m.id}')">View cow history</button></div>`;
+}).join(""):"<p>No matching cows found.</p>";
+}
+$("motherSearch").oninput=renderMothers;
+
+$("startCount").onclick=()=>{
+found=[];counting=true;
+$("countArea").classList.remove("hidden");
+$("countReport").innerHTML="";
+updateCount();
+$("seenNumber").focus();
+};
+$("markSeen").onclick=()=>{
+if(!counting)return;
+let n=$("seenNumber").value.trim();if(!n)return;
+if(found.some(x=>x.toLowerCase()===n.toLowerCase())){alert("This number has already been counted.");return;}
+found.push(n);$("seenNumber").value="";updateCount();
+};
+$("seenNumber").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();$("markSeen").click();}};
+function updateCount(){$("countProgress").textContent=found.length+" animal numbers counted.";}
+$("finishCount").onclick=()=>{
+let expected=animals.filter(a=>a.status==="On farm");
+let missing=expected.filter(a=>!found.some(n=>n.toLowerCase()===a.number.toLowerCase()));
+let unknown=found.filter(n=>!animals.some(a=>a.number.toLowerCase()===n.toLowerCase()));
+$("countReport").innerHTML=`<h3>Count report</h3><p>Numbers counted: <b>${found.length}</b></p><p>Registered animals on farm: <b>${expected.length}</b></p><p class="bad">Registered but not found: <b>${missing.length}</b></p>${missing.map(a=>`<div class="meta">${esc(a.number)}</div>`).join("")}<p class="bad">Not registered: <b>${unknown.length}</b></p>${unknown.map(n=>`<div class="meta">${esc(n)}</div>`).join("")}<p class="good">Matched: <b>${expected.length-missing.length}</b></p>`;
+counting=false;
+$("countArea").classList.add("hidden");
+};
+
+function renderBreeding(){
+let cows=animals.filter(a=>a.sex==="Female"&&a.stage==="Adult cow"&&a.status==="On farm");
+let counts=cows.map(c=>({cow:c,kids:animals.filter(a=>a.motherId===c.id).length}));
+let total=counts.reduce((s,x)=>s+x.kids,0);
+let average=cows.length?total/cows.length:0;
+$("breedingReport").innerHTML=`
+<p><b>Adult cows on farm:</b> ${cows.length}</p>
+<p><b>Recorded calves:</b> ${total}</p>
+<p><b>Average recorded calves per cow:</b> ${average.toFixed(1)}</p>
+<hr>
+${counts.length?counts.sort((a,b)=>a.kids-b.kids).map(x=>`<div class="animal"><strong>${esc(x.cow.number)}</strong><div class="meta">${x.kids} recorded offspring ${x.kids===0?'<span class="bad">· No calves recorded</span>':""}</div><button class="small secondary" onclick="showHistory('${x.cow.id}')">View history</button></div>`).join(""):"<p>No adult cows currently on the farm.</p>"}
+<p class="smallnote">A cow with no recorded calves may have incomplete records or may not have been bred. This report only counts calves linked to each cow in the register.</p>`;
+}
+
+function render(){
+let on=animals.filter(a=>a.status==="On farm");
+$("totalCount").textContent=on.length;
+$("cowCount").textContent=on.filter(a=>a.sex==="Female"&&a.stage==="Adult cow").length;
+$("calfCount").textContent=on.filter(a=>a.stage==="Calf").length;
+$("bullCount").textContent=on.filter(a=>a.stage==="Bull").length;
+renderAnimals();
+renderMothers();
+}
+
+$("downloadBackup").onclick=()=>{
+let data={app:"Leeuwpoort Plaas Cattle Records",version:2,exported:new Date().toISOString(),animals};
+let blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+let url=URL.createObjectURL(blob);
+let a=document.createElement("a");
+a.href=url;a.download="leeuwpoort-cattle-backup.json";a.click();
+setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+$("restoreFile").onchange=async e=>{
+let file=e.target.files[0];if(!file)return;
+try{
+let data=JSON.parse(await file.text());
+let imported=Array.isArray(data)?data:data.animals;
+if(!Array.isArray(imported))throw Error();
+if(!confirm("Replace all current records with this backup?"))return;
+animals=imported;
+animals.forEach(a=>{a.notes=a.notes||[];a.history=a.history||[];});
+persist();
+alert("Backup restored.");
+}catch(err){alert("This backup file could not be read.");}
+e.target.value="";
+};
+
+load();
+render();
+
+if("serviceWorker" in navigator){
+window.addEventListener("load",()=>{
+navigator.serviceWorker.register("./service-worker.js").catch(err=>console.log("Offline setup unavailable",err));
+});
+}
+</script>
+</body>
+</html>
